@@ -1,5 +1,6 @@
 package com.kasper.chatitems.gametest;
 
+import com.kasper.chatitems.ChatItems;
 import com.kasper.chatitems.InventorySnapshot;
 import com.kasper.chatitems.SnapshotType;
 import com.kasper.chatitems.server.ChatItemsServer;
@@ -282,11 +283,13 @@ final class TestScreens {
                 strippedSpyglass.remove(DataComponents.ITEM_NAME);
                 player.getInventory().setItem(8, strippedSpyglass);
 
+                ChatItems.cooldowns().clearAll();
                 Component leading = ChatItemsServer.decorateChat(
                         player, "[item] test", Component.literal("[item] test"));
                 if (leading.getContents() == PlainTextContents.EMPTY || !leading.getString().contains("[Diamond Pickaxe] test")) {
                     throw new AssertionError("Leading token decoration failed or used PlainTextContents.EMPTY: " + leading);
                 }
+                ChatItems.cooldowns().clearAll();
                 Component styled = ChatItemsServer.decorateChat(
                         player,
                         "Styled [slot3]!",
@@ -294,6 +297,7 @@ final class TestScreens {
                 if (styled.getContents() == PlainTextContents.EMPTY || !styled.getString().contains("Styled [Bow]!")) {
                     throw new AssertionError("Styled tree decoration failed or used PlainTextContents.EMPTY: " + styled);
                 }
+                ChatItems.cooldowns().clearAll();
 
                 player.containerMenu.broadcastChanges();
             }

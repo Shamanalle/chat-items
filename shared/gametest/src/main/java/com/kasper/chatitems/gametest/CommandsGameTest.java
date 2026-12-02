@@ -117,6 +117,7 @@ public class CommandsGameTest implements FabricClientGameTest {
 
             // Verify unrenamed [i]/[hand]/[slot2], blank CUSTOM_NAME ([slot3]), and stripped ITEM_NAME ([slot9])
             context.runOnClient(client -> TestScreens.command(client, "chatitems cooldown 0"));
+            context.waitTicks(10);
             context.runOnClient(TestScreens::prepareEdgeCaseItems);
             context.waitTicks(15);
             RECEIVED.clear();
