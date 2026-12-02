@@ -7,6 +7,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 Все заметные изменения проекта записываются в этот файл. Каждая версия описана сначала на английском,
 затем на русском.
 
+## [1.3.1] - 2026-12-02
+
+### English
+
+#### Fixed
+- Fixed `[item]`, `[i]`, `[hand]`, `[offhand]`, `[armor]`, and `[slot1]`–`[slot9]` showing empty `[]` brackets without the item name in chat on Minecraft `26.2` (including custom or RPG items with blank display names, items with removed default name components, and modded items without client-side translations).
+- Improved compatibility with **Styled Chat** on Fabric and chat-formatting mods on Forge and NeoForge so shared item tags keep both their visible item names and upstream chat colors/prefixes.
+- Fixed hover tooltips on Paper, Purpur, and Folia servers (`1.20.5 – 26.3`, including `26.2`) so hovering a shared item in chat displays all enchantments, lore, trims, and item stats instead of only the base item name.
+
+### Русский
+
+#### Исправлено
+- Исправлена ошибка на Minecraft `26.2`, из-за которой теги `[item]`, `[i]`, `[hand]`, `[offhand]`, `[armor]` и `[slot1]`–`[slot9]` могли отображаться в чате как пустые скобки `[]` без названия предмета (в том числе для кастомных/RPG-предметов с пустым именем, предметов со сброшенным стандартным названием и модовых предметов без перевода на клиенте).
+- Улучшена совместимость со **Styled Chat** на Fabric и модами оформления чата на Forge и NeoForge: теги предметов сохраняют и видимое название предмета, и цвета/префиксы сообщения.
+- Исправлены всплывающие подсказки на серверах Paper, Purpur и Folia (`1.20.5 – 26.3`, включая `26.2`): при наведении курсора на предмет в чате теперь отображаются все зачарования, описание (lore), отделка брони и характеристики, а не только базовое название.
+
 ## [1.3.0] - 2026-11-24
 
 ### English

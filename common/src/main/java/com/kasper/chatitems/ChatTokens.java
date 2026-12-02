@@ -67,13 +67,28 @@ public final class ChatTokens {
      * Parses {@code message} according to {@code settings} and an optional per-token permission predicate.
      */
     public static ParseResult parse(String message, ServerSettings settings, Predicate<TokenType> permissionCheck) {
+        return parse(message, settings, permissionCheck, -1);
+    }
+
+    /**
+     * Parses {@code message} according to {@code settings}, an optional per-token permission predicate,
+     * and an optional remaining token budget ({@code maxTokensOverride >= 0} overrides {@code settings.maxTokens()}).
+     */
+    public static ParseResult parse(
+            String message,
+            ServerSettings settings,
+            Predicate<TokenType> permissionCheck,
+            int maxTokensOverride
+    ) {
         if (message == null || message.isEmpty()) {
             return new ParseResult(Collections.emptyList(), 0, false);
         }
         if (settings != null && !settings.enabled()) {
             return new ParseResult(Jv.listOf(Segment.text(message)), 0, false);
         }
-        int maxTokens = settings == null ? ChatItems.DEFAULT_MAX_TOKENS : settings.maxTokens();
+        int maxTokens = maxTokensOverride >= 0
+                ? maxTokensOverride
+                : (settings == null ? ChatItems.DEFAULT_MAX_TOKENS : settings.maxTokens());
         List<Segment> segments = new ArrayList<>();
         StringBuilder plain = new StringBuilder();
         int tokenCount = 0;

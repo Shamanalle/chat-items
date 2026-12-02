@@ -4,11 +4,13 @@ import com.kasper.chatitems.InventorySnapshot;
 import com.kasper.chatitems.SnapshotType;
 import com.kasper.chatitems.server.ChatItemsServer;
 import com.kasper.chatitems.server.ReadOnlyChestMenu;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -245,14 +247,89 @@ final class TestScreens {
             throw new AssertionError("Expected ENDER snapshot in cache, got " + ender);
         }
         String joined = String.join("\n", received);
+        if (joined.contains("[]")) {
+            throw new AssertionError("Found empty [] item tag in chat: " + received);
+        }
         if (!joined.contains("[Dragonbane]")) {
             throw new AssertionError("Expected formatted [Dragonbane] item token in chat, got: " + received);
+        }
+        if (!joined.contains("[Netherite Helmet]") || !joined.contains("[Shield]") || !joined.contains("[Enchanted Golden Apple")) {
+            throw new AssertionError("Expected formatted [armor], [offhand], and [slot4] item names in chat, got: " + received);
         }
         if (!joined.contains("Inventory]") && !joined.contains("Инвентарь")) {
             throw new AssertionError("Expected formatted [inv] snapshot tag in chat, got: " + received);
         }
         if (!joined.contains("Ender Chest]") && !joined.contains("Эндер-сундук")) {
             throw new AssertionError("Expected formatted [ender] snapshot tag in chat, got: " + received);
+        }
+    }
+
+    static void prepareEdgeCaseItems(Minecraft client) {
+        MinecraftServer server = client.getSingleplayerServer();
+        if (server == null) {
+            throw new AssertionError("Singleplayer server is null");
+        }
+        server.execute(() -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_PICKAXE));
+                player.getInventory().setItem(1, new ItemStack(Items.DIAMOND_PICKAXE));
+
+                ItemStack blankNamedBow = new ItemStack(Items.BOW);
+                blankNamedBow.set(DataComponents.CUSTOM_NAME, Component.literal(""));
+                player.getInventory().setItem(2, blankNamedBow);
+
+                ItemStack strippedSpyglass = new ItemStack(Items.SPYGLASS);
+                strippedSpyglass.remove(DataComponents.ITEM_NAME);
+                player.getInventory().setItem(8, strippedSpyglass);
+
+                Component leading = ChatItemsServer.decorateChat(
+                        player, "[item] test", Component.literal("[item] test"));
+                if (leading.getContents() == PlainTextContents.EMPTY || !leading.getString().contains("[Diamond Pickaxe] test")) {
+                    throw new AssertionError("Leading token decoration failed or used PlainTextContents.EMPTY: " + leading);
+                }
+                Component styled = ChatItemsServer.decorateChat(
+                        player,
+                        "Styled [slot3]!",
+                        Component.empty().append(Component.literal("Styled [slot3]!").withStyle(ChatFormatting.GOLD)));
+                if (styled.getContents() == PlainTextContents.EMPTY || !styled.getString().contains("Styled [Bow]!")) {
+                    throw new AssertionError("Styled tree decoration failed or used PlainTextContents.EMPTY: " + styled);
+                }
+
+                player.containerMenu.broadcastChanges();
+            }
+        });
+    }
+
+    static void restoreShowcaseSword(Minecraft client) {
+        MinecraftServer server = client.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
+                sword.set(DataComponents.CUSTOM_NAME, Component.literal("Dragonbane"));
+                player.getInventory().setItem(0, sword);
+                player.getInventory().setItem(2, new ItemStack(Items.BOW));
+                player.getInventory().setItem(8, new ItemStack(Items.SPYGLASS));
+                player.containerMenu.broadcastChanges();
+            }
+        });
+    }
+
+    static void verifyEdgeCaseItemNames(List<String> received) {
+        String joined = String.join("\n", received);
+        if (joined.contains("[]")) {
+            throw new AssertionError("Found empty [] item tag in edge-case chat: " + received);
+        }
+        if (!joined.contains("[Diamond Pickaxe]")) {
+            throw new AssertionError("Expected [Diamond Pickaxe] from [i]/[hand]/[slot2], got: " + received);
+        }
+        if (!joined.contains("[Bow]")) {
+            throw new AssertionError("Expected [Bow] from blank-CUSTOM_NAME [slot3], got: " + received);
+        }
+        if (!joined.contains("[Spyglass]")) {
+            throw new AssertionError("Expected [Spyglass] from stripped-ITEM_NAME [slot9], got: " + received);
         }
     }
 

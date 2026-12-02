@@ -7,6 +7,7 @@ import com.kasper.chatitems.server.ChatItemsCommand;
 import com.kasper.chatitems.server.ChatItemsServer;
 import com.kasper.chatitems.server.Slf4jLog;
 import net.minecraft.network.chat.Component;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
@@ -25,7 +26,7 @@ public final class ChatItemsNeoForge {
                 FMLPaths.CONFIGDIR.get().resolve(ServerSettings.FILE_NAME),
                 "NeoForge");
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> ChatItemsCommand.register(e.getDispatcher()));
-        NeoForge.EVENT_BUS.addListener((ServerChatEvent e) -> {
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, (ServerChatEvent e) -> {
             Component current = e.getMessage();
             Component decorated = ChatItemsServer.decorateChat(e.getPlayer(), e.getRawText(), current);
             if (decorated != current) {

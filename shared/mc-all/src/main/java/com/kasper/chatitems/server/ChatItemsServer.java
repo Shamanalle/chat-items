@@ -13,6 +13,7 @@ import com.kasper.chatitems.TokenType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -34,6 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ChatItemsServer {
 
     public static final int MAX_CONTAINER_DEPTH = 4;
+    private static final int MAX_COMPONENT_DEPTH = 8;
     private static final int[] EMPTY_PATH = new int[0];
     private static final long PENDING_COMPAT_TTL_MS = 5000L;
 
@@ -63,22 +65,65 @@ public final class ChatItemsServer {
         return CACHE;
     }
 
+    private static final class DecorationState {
+        final ServerPlayer sender;
+        final ServerSettings settings;
+        final String lang;
+        final long now;
+        int remainingTokens;
+        InventorySnapshot<ItemStack> invSnapshot;
+        InventorySnapshot<ItemStack> enderSnapshot;
+
+        DecorationState(ServerPlayer sender, ServerSettings settings, String lang, long now) {
+            this.sender = sender;
+            this.settings = settings;
+            this.lang = lang;
+            this.now = now;
+            this.remainingTokens = settings.maxTokens();
+        }
+
+        InventorySnapshot<ItemStack> inv() {
+            if (invSnapshot == null) {
+                invSnapshot = captureInventory(sender, now, settings.snapshotTtlSeconds());
+            }
+            return invSnapshot;
+        }
+
+        InventorySnapshot<ItemStack> ender() {
+            if (enderSnapshot == null) {
+                enderSnapshot = captureEnder(sender, now, settings.snapshotTtlSeconds());
+            }
+            return enderSnapshot;
+        }
+    }
+
     /**
-     * Replaces {@code [item]} (and aliases {@code [i]}, {@code [hand]}), {@code [inv]}, and {@code [ender]}
-     * in {@code rawText} with rich hover/click components. Returns {@code original} unchanged if no active
-     * tokens are present or if the player is on cooldown.
+     * Replaces {@code [item]} (and aliases {@code [i]}, {@code [hand]}), {@code [offhand]}, {@code [armor]},
+     * {@code [slot1-9]}, {@code [inv]}, and {@code [ender]} in {@code original} (preserving upstream styles
+     * and non-plain components) or {@code rawText} with rich hover/click components. Returns {@code original}
+     * unchanged if no active tokens are present or if the player is on cooldown.
      */
     public static Component decorateChat(ServerPlayer sender, String rawText, Component original) {
-        if (sender == null || rawText == null || rawText.isEmpty()) {
+        if (sender == null) {
             return original;
         }
         try {
             ServerSettings settings = ChatItems.settings();
             settings.reloadIfChanged();
-            ChatTokens.ParseResult parsed = ChatTokens.parse(rawText, settings);
-            if (!parsed.hasTokens()) {
-                return original;
+            int treeTokens = original != null
+                    ? countTokensInTree(original, settings, settings.maxTokens(), 0)
+                    : 0;
+            ChatTokens.ParseResult rawParsed = null;
+            if (treeTokens <= 0) {
+                if (rawText == null || rawText.isEmpty()) {
+                    return original;
+                }
+                rawParsed = ChatTokens.parse(rawText, settings);
+                if (!rawParsed.hasTokens()) {
+                    return original;
+                }
             }
+
             long now = System.currentTimeMillis();
             String lang = languageOf(sender);
             if (!ChatItems.cooldowns().tryAcquire(sender.getUUID(), now, settings.cooldownSeconds())) {
@@ -91,42 +136,138 @@ public final class ChatItemsServer {
                 return original;
             }
 
-            InventorySnapshot<ItemStack> invSnapshot = null;
-            InventorySnapshot<ItemStack> enderSnapshot = null;
-            for (ChatTokens.Segment seg : parsed.segments()) {
-                if (seg.tokenType() == TokenType.INV && invSnapshot == null) {
-                    invSnapshot = captureInventory(sender, now, settings.snapshotTtlSeconds());
-                } else if (seg.tokenType() == TokenType.ENDER && enderSnapshot == null) {
-                    enderSnapshot = captureEnder(sender, now, settings.snapshotTtlSeconds());
-                }
+            DecorationState state = new DecorationState(sender, settings, lang, now);
+            if (treeTokens > 0) {
+                MutableComponent decorated = rewriteTree(original, Style.EMPTY, state, 0);
+                return decorated != null ? decorated : original;
             }
-
-            MutableComponent out = McCompat.empty();
-            for (ChatTokens.Segment seg : parsed.segments()) {
-                if (!seg.isToken()) {
-                    out.append(McCompat.literal(seg.text()));
-                    continue;
-                }
-                TokenType type = seg.tokenType();
-                if (type == TokenType.ITEM) {
-                    out.append(formatHeldItem(sender, lang, now, settings.snapshotTtlSeconds()));
-                } else if (type == TokenType.OFFHAND) {
-                    out.append(formatOffhandItem(sender, lang, now, settings.snapshotTtlSeconds()));
-                } else if (type == TokenType.ARMOR) {
-                    out.append(formatArmor(sender, lang, now, settings.snapshotTtlSeconds()));
-                } else if (type.hotbarIndex() >= 0) {
-                    out.append(formatHotbarSlot(sender, type.hotbarIndex(), lang, now, settings.snapshotTtlSeconds()));
-                } else if (type == TokenType.INV && invSnapshot != null) {
-                    out.append(formatSnapshotTag(invSnapshot, lang));
-                } else if (type == TokenType.ENDER && enderSnapshot != null) {
-                    out.append(formatSnapshotTag(enderSnapshot, lang));
-                }
-            }
-            return out;
+            List<MutableComponent> parts = renderSegments(rawParsed.segments(), Style.EMPTY, state);
+            return parts.isEmpty() ? original : joinParts(parts);
         } catch (RuntimeException e) {
             ModLog.failure("Decorating chat message", e);
             return original;
         }
+    }
+
+    private static int countTokensInTree(Component node, ServerSettings settings, int remaining, int depth) {
+        if (node == null || remaining <= 0 || depth > MAX_COMPONENT_DEPTH) {
+            return 0;
+        }
+        int found = 0;
+        String plain = McCompat.plainLiteralText(node);
+        if (plain != null) {
+            if (!plain.isEmpty()) {
+                int count = ChatTokens.parse(plain, settings, null, remaining).tokenCount();
+                found += count;
+                remaining -= count;
+            }
+        } else {
+            for (Component arg : McCompat.translatableComponentArgs(node)) {
+                if (remaining <= 0) {
+                    break;
+                }
+                int count = countTokensInTree(arg, settings, remaining, depth + 1);
+                found += count;
+                remaining -= count;
+            }
+        }
+        for (Component sibling : node.getSiblings()) {
+            if (remaining <= 0) {
+                break;
+            }
+            int count = countTokensInTree(sibling, settings, remaining, depth + 1);
+            found += count;
+            remaining -= count;
+        }
+        return found;
+    }
+
+    private static MutableComponent rewriteTree(Component node, Style parentStyle, DecorationState state, int depth) {
+        if (node == null) {
+            return null;
+        }
+        if (depth > MAX_COMPONENT_DEPTH) {
+            return node.copy();
+        }
+        Style merged = node.getStyle().applyTo(parentStyle);
+        String plain = McCompat.plainLiteralText(node);
+        List<MutableComponent> parts = new ArrayList<>();
+        if (plain != null) {
+            if (!plain.isEmpty()) {
+                ChatTokens.ParseResult parsed = ChatTokens.parse(plain, state.settings, null, state.remainingTokens);
+                state.remainingTokens -= parsed.tokenCount();
+                parts.addAll(renderSegments(parsed.segments(), merged, state));
+            }
+        } else {
+            parts.add(McCompat.rewriteTranslatableArgs(node, merged, arg -> {
+                MutableComponent rewritten = rewriteTree(arg, Style.EMPTY, state, depth + 1);
+                return rewritten != null ? rewritten : arg.copy();
+            }));
+        }
+        for (Component sibling : node.getSiblings()) {
+            MutableComponent rewrittenSib = rewriteTree(sibling, merged, state, depth + 1);
+            if (rewrittenSib != null) {
+                parts.add(rewrittenSib);
+            }
+        }
+        return parts.isEmpty() ? null : joinParts(parts);
+    }
+
+    private static List<MutableComponent> renderSegments(
+            List<ChatTokens.Segment> segments,
+            Style textStyle,
+            DecorationState state
+    ) {
+        List<MutableComponent> parts = new ArrayList<>(segments.size());
+        int ttl = state.settings.snapshotTtlSeconds();
+        for (ChatTokens.Segment seg : segments) {
+            if (!seg.isToken()) {
+                if (!seg.text().isEmpty()) {
+                    MutableComponent lit = McCompat.literal(seg.text());
+                    if (!textStyle.isEmpty()) {
+                        lit.setStyle(textStyle);
+                    }
+                    parts.add(lit);
+                }
+                continue;
+            }
+            TokenType type = seg.tokenType();
+            if (type == TokenType.ITEM) {
+                parts.add(formatHeldItem(state.sender, state.lang, state.now, ttl));
+            } else if (type == TokenType.OFFHAND) {
+                parts.add(formatOffhandItem(state.sender, state.lang, state.now, ttl));
+            } else if (type == TokenType.ARMOR) {
+                parts.add(formatArmor(state.sender, state.lang, state.now, ttl));
+            } else if (type.hotbarIndex() >= 0) {
+                parts.add(formatHotbarSlot(state.sender, type.hotbarIndex(), state.lang, state.now, ttl));
+            } else if (type == TokenType.INV) {
+                parts.add(formatSnapshotTag(state.inv(), state.lang));
+            } else if (type == TokenType.ENDER) {
+                parts.add(formatSnapshotTag(state.ender(), state.lang));
+            }
+        }
+        return parts;
+    }
+
+    private static MutableComponent joinParts(List<MutableComponent> parts) {
+        if (parts.isEmpty()) {
+            return McCompat.styledRoot();
+        }
+        if (parts.size() == 1) {
+            return parts.get(0);
+        }
+        if (parts.get(0).getStyle().isEmpty()) {
+            MutableComponent out = parts.get(0);
+            for (int i = 1; i < parts.size(); i++) {
+                out.append(parts.get(i));
+            }
+            return out;
+        }
+        MutableComponent out = McCompat.styledRoot();
+        for (MutableComponent part : parts) {
+            out.append(part);
+        }
+        return out;
     }
 
     private static MutableComponent formatHeldItem(ServerPlayer sender, String lang, long now, int ttlSeconds) {
@@ -153,27 +294,25 @@ public final class ChatItemsServer {
         EquipmentSlot[] armorOrder = {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
         };
-        MutableComponent out = McCompat.empty();
-        boolean any = false;
+        List<MutableComponent> pieces = new ArrayList<>(7);
         for (EquipmentSlot slot : armorOrder) {
             ItemStack piece = sender.getItemBySlot(slot);
             if (piece != null && !piece.isEmpty()) {
-                if (any) {
-                    out.append(McCompat.literal(" "));
+                if (!pieces.isEmpty()) {
+                    pieces.add(McCompat.literal(" "));
                 }
-                out.append(formatItemStack(
+                pieces.add(formatItemStack(
                         sender, piece, "chatitems.tag.empty_slot", "chatitems.tag.empty_slot.hover", lang, now, ttlSeconds));
-                any = true;
             }
         }
-        if (!any) {
+        if (pieces.isEmpty()) {
             Component hover = McCompat.literal(ServerText.translate(lang, "chatitems.tag.empty_armor.hover"))
                     .withStyle(ChatFormatting.GRAY);
             return McCompat.literal(ServerText.translate(lang, "chatitems.tag.empty_armor"))
                     .withStyle(style -> style.withColor(ChatFormatting.GRAY)
                             .withHoverEvent(McCompat.hoverText(hover)));
         }
-        return out;
+        return joinParts(pieces);
     }
 
     private static MutableComponent formatItemStack(
@@ -195,17 +334,18 @@ public final class ChatItemsServer {
         ItemStack copy = stack.copy();
         ChatFormatting rarityColor = McCompat.rarityColor(copy);
         MutableComponent tag = McCompat.literal("[")
-                .append(copy.getHoverName().copy())
+                .append(McCompat.itemName(copy))
                 .append(McCompat.literal(ChatItems.countSuffix(copy.getCount()) + "]"));
+        String plainName = McCompat.itemPlainName(copy);
         List<ItemStack> shulkerContents = McCompat.shulkerItems(copy);
         String viewId;
         if (shulkerContents != null) {
             InventorySnapshot<ItemStack> shulkerSnapshot = CACHE.storeShulker(
-                    sender.getUUID(), copy.getHoverName().getString(), shulkerContents, now, ttlSeconds);
+                    sender.getUUID(), plainName, shulkerContents, now, ttlSeconds);
             viewId = shulkerSnapshot.id();
         } else {
             InventorySnapshot<ItemStack> itemSnapshot = CACHE.storeItem(
-                    sender.getUUID(), copy.getHoverName().getString(), copy.copy(), now, ttlSeconds);
+                    sender.getUUID(), plainName, copy.copy(), now, ttlSeconds);
             viewId = itemSnapshot.id();
         }
         return tag.withStyle(style -> style.withColor(rarityColor)
@@ -336,7 +476,7 @@ public final class ChatItemsServer {
                 return false;
             }
             if (depth > 0) {
-                parentLabel = currentContainer.getHoverName().getString();
+                parentLabel = McCompat.itemPlainName(currentContainer);
             }
             ItemStack candidate = currentSlots.get(slot);
             List<ItemStack> inner = McCompat.shulkerItems(candidate);
@@ -364,7 +504,7 @@ public final class ChatItemsServer {
             }
         }
         Component title = McCompat.literal(
-                ServerText.translate(lang, "chatitems.gui.shulker.title", currentContainer.getHoverName().getString()));
+                ServerText.translate(lang, "chatitems.gui.shulker.title", McCompat.itemPlainName(currentContainer)));
         viewer.openMenu(new SimpleMenuProvider(
                 (syncId, playerInv, p) -> new ReadOnlyChestMenu(
                         syncId, playerInv, container, InventorySnapshot.SHULKER_WITH_BACK_ROWS, id, path),

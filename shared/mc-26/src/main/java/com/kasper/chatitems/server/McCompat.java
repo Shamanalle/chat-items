@@ -1,5 +1,7 @@
 package com.kasper.chatitems.server;
 
+import com.kasper.chatitems.ChatItems;
+import com.kasper.chatitems.Jv;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.NonNullList;
@@ -7,8 +9,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,8 +32,11 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -201,5 +210,133 @@ public final class McCompat {
         }
         Component chatLine = Component.translatable("chat.type.text", sender.getDisplayName(), decoratedBody);
         server.getPlayerList().broadcastSystemMessage(chatLine, false);
+    }
+
+    public static MutableComponent styledRoot() {
+        return Component.translatableWithFallback("", "");
+    }
+
+    public static String plainLiteralText(Component node) {
+        ComponentContents contents = node.getContents();
+        if (contents instanceof PlainTextContents) {
+            return ((PlainTextContents) contents).text();
+        }
+        return null;
+    }
+
+    public static List<Component> translatableComponentArgs(Component node) {
+        ComponentContents contents = node.getContents();
+        if (contents instanceof TranslatableContents) {
+            Object[] args = ((TranslatableContents) contents).getArgs();
+            if (args.length > 0) {
+                List<Component> out = new ArrayList<>(args.length);
+                for (Object arg : args) {
+                    if (arg instanceof Component) {
+                        out.add((Component) arg);
+                    }
+                }
+                return out;
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    public static MutableComponent rewriteTranslatableArgs(Component node, Style style, UnaryOperator<Component> mapper) {
+        ComponentContents contents = node.getContents();
+        if (contents instanceof TranslatableContents) {
+            TranslatableContents tc = (TranslatableContents) contents;
+            Object[] args = tc.getArgs();
+            if (args.length > 0) {
+                Object[] newArgs = args.clone();
+                boolean changed = false;
+                for (int i = 0; i < args.length; i++) {
+                    if (args[i] instanceof Component) {
+                        Component mapped = mapper.apply((Component) args[i]);
+                        if (mapped != args[i]) {
+                            newArgs[i] = mapped;
+                            changed = true;
+                        }
+                    }
+                }
+                if (changed) {
+                    return Component.translatableWithFallback(tc.getKey(), tc.getFallback(), newArgs).setStyle(style);
+                }
+            }
+        }
+        return node.plainCopy().setStyle(style);
+    }
+
+    public static MutableComponent itemName(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return Component.literal("Item");
+        }
+        String fallback = fallbackItemLabel(stack);
+        Component custom = stack.get(DataComponents.CUSTOM_NAME);
+        if (custom != null && !Jv.isBlank(custom.getString())) {
+            return stack.getHoverName().copy();
+        }
+        for (Component candidate : new Component[]{stack.get(DataComponents.ITEM_NAME), stack.getHoverName()}) {
+            MutableComponent resolved = resolveComponentWithFallback(candidate, fallback);
+            if (resolved != null) {
+                return resolved;
+            }
+        }
+        String descId = stack.getItem().getDescriptionId();
+        if (!Jv.isBlank(descId) && !isAirDescriptionId(descId)) {
+            return Component.translatableWithFallback(descId, fallback);
+        }
+        return Component.literal(fallback);
+    }
+
+    public static String itemPlainName(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return "Item";
+        }
+        Component custom = stack.get(DataComponents.CUSTOM_NAME);
+        if (custom != null && !Jv.isBlank(custom.getString())) {
+            return custom.getString();
+        }
+        String hover = stack.getHoverName().getString();
+        if (!Jv.isBlank(hover)) {
+            return hover;
+        }
+        String resolved = itemName(stack).getString();
+        return !Jv.isBlank(resolved) ? resolved : fallbackItemLabel(stack);
+    }
+
+    private static MutableComponent resolveComponentWithFallback(Component candidate, String fallback) {
+        if (candidate == null) {
+            return null;
+        }
+        ComponentContents contents = candidate.getContents();
+        if (contents instanceof TranslatableContents) {
+            TranslatableContents tc = (TranslatableContents) contents;
+            String key = tc.getKey();
+            if (!Jv.isBlank(key) && !isAirDescriptionId(key)) {
+                String fb = !Jv.isBlank(tc.getFallback()) ? tc.getFallback() : fallback;
+                MutableComponent copy = Component.translatableWithFallback(key, fb, tc.getArgs())
+                        .setStyle(candidate.getStyle());
+                for (Component sibling : candidate.getSiblings()) {
+                    copy.append(sibling.copy());
+                }
+                return copy;
+            }
+        }
+        if (!Jv.isBlank(candidate.getString())) {
+            return candidate.copy();
+        }
+        return null;
+    }
+
+    private static String fallbackItemLabel(ItemStack stack) {
+        String descId = stack.getItem().getDescriptionId();
+        if (!Jv.isBlank(descId) && !isAirDescriptionId(descId)) {
+            return ChatItems.humanizeId(descId);
+        }
+        return ChatItems.humanizeId(String.valueOf(stack.getItem()));
+    }
+
+    private static boolean isAirDescriptionId(String id) {
+        return "block.minecraft.air".equals(id) || "item.minecraft.air".equals(id);
     }
 }

@@ -9,6 +9,7 @@ import com.kasper.chatitems.server.Slf4jLog;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.eventbus.api.listener.Priority;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -26,7 +27,7 @@ public final class ChatItemsForge {
                 FMLPaths.CONFIGDIR.get().resolve(ServerSettings.FILE_NAME),
                 "Forge");
         RegisterCommandsEvent.BUS.addListener(e -> ChatItemsCommand.register(e.getDispatcher()));
-        ServerChatEvent.BUS.addListener((java.util.function.Predicate<ServerChatEvent>) e -> {
+        ServerChatEvent.BUS.addListener(Priority.LOW, (java.util.function.Predicate<ServerChatEvent>) e -> {
             Component current = e.getMessage();
             Component decorated = ChatItemsServer.decorateChat(e.getPlayer(), e.getRawText(), current);
             if (decorated != current) {

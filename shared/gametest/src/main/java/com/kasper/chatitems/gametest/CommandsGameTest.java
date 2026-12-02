@@ -115,6 +115,20 @@ public class CommandsGameTest implements FabricClientGameTest {
             context.runOnClient(client -> TestScreens.guiScale(client, 0));
             context.waitTicks(5);
 
+            // Verify unrenamed [i]/[hand]/[slot2], blank CUSTOM_NAME ([slot3]), and stripped ITEM_NAME ([slot9])
+            context.runOnClient(client -> TestScreens.command(client, "chatitems cooldown 0"));
+            context.runOnClient(TestScreens::prepareEdgeCaseItems);
+            context.waitTicks(15);
+            RECEIVED.clear();
+            context.runOnClient(client -> TestScreens.chat(client, "Testing aliases [i] and [hand]"));
+            context.waitTicks(15);
+            context.runOnClient(client -> TestScreens.chat(client, "Testing slots [slot2] [slot3] [slot9]"));
+            context.waitTicks(15);
+            TestScreens.verifyEdgeCaseItemNames(RECEIVED);
+            context.runOnClient(TestScreens::restoreShowcaseSword);
+            context.runOnClient(client -> TestScreens.command(client, "chatitems cooldown 3"));
+            context.waitTicks(10);
+
             for (String language : LANGUAGES) {
                 context.runOnClient(client -> TestScreens.language(client, language));
                 context.waitTicks(5);

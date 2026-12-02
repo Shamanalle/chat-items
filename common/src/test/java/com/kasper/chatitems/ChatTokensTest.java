@@ -124,4 +124,40 @@ class ChatTokensTest {
                 .toList();
         assertEquals(List.of(TokenType.ITEM, TokenType.INV), types);
     }
+
+    @Test
+    void respectsMaxTokensOverrideAcrossMultiPartMessages() {
+        ServerSettings s = new ServerSettings(null);
+        s.setMaxTokens(3);
+
+        ChatTokens.ParseResult firstLeaf = ChatTokens.parse("First [item] and [i]", s, null, 2);
+        assertEquals(2, firstLeaf.tokenCount());
+        assertFalse(firstLeaf.limitReached());
+
+        ChatTokens.ParseResult secondLeaf = ChatTokens.parse(" then [hand] and [slot1]", s, null, 1);
+        assertEquals(1, secondLeaf.tokenCount());
+        assertTrue(secondLeaf.limitReached());
+        assertEquals(TokenType.ITEM, secondLeaf.segments().get(1).tokenType());
+        assertEquals(" and [slot1]", secondLeaf.segments().get(2).text());
+
+        ChatTokens.ParseResult exhaustedLeaf = ChatTokens.parse(" extra [slot2] and \\[item]", s, null, 0);
+        assertEquals(0, exhaustedLeaf.tokenCount());
+        assertTrue(exhaustedLeaf.limitReached());
+        assertEquals(" extra [slot2] and [item]", exhaustedLeaf.segments().get(0).text());
+    }
+
+    @Test
+    void humanizesRegistryAndTranslationIdentifiers() {
+        assertEquals("Diamond Sword", ChatItems.humanizeId("minecraft:diamond_sword"));
+        assertEquals("Netherite Pickaxe", ChatItems.humanizeId("item.minecraft.netherite_pickaxe"));
+        assertEquals("Ender Chest", ChatItems.humanizeId("block.minecraft.ender_chest"));
+        assertEquals("Ruby Greatsword", ChatItems.humanizeId("item.mymod.ruby-greatsword"));
+        assertEquals("Diamond Pickaxe", ChatItems.humanizeId("DIAMOND_PICKAXE"));
+        assertEquals("Item", ChatItems.humanizeId(null));
+        assertEquals("Item", ChatItems.humanizeId(""));
+        assertEquals("Item", ChatItems.humanizeId("   "));
+        assertEquals("Item", ChatItems.humanizeId("minecraft:air"));
+        assertEquals("Item", ChatItems.humanizeId("block.minecraft.air"));
+        assertEquals("Item", ChatItems.humanizeId("item.minecraft.air"));
+    }
 }

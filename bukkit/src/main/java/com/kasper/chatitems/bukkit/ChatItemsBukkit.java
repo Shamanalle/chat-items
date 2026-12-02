@@ -66,9 +66,25 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
     private static final int MAX_CONTAINER_DEPTH = 4;
     private static final int[] EMPTY_PATH = new int[0];
 
+    private static final Method BUNGEE_SET_FALLBACK = findMethod(
+            TranslatableComponent.class, "setFallback", String.class);
+    private static final Method ITEM_TRANSLATION_KEY = findMethod(ItemStack.class, "translationKey");
+    private static final Method MATERIAL_TRANSLATION_KEY = findMethod(Material.class, "getTranslationKey");
+    private static final Method META_HAS_ITEM_NAME = findMethod(ItemMeta.class, "hasItemName");
+    private static final Method META_GET_ITEM_NAME = findMethod(ItemMeta.class, "getItemName");
+
     private final SnapshotCache<ItemStack> cache = new SnapshotCache<>();
     private Scheduling scheduling;
+    private ChatLineSender paperChat;
     private int ticks;
+
+    private static Method findMethod(Class<?> owner, String name, Class<?>... params) {
+        try {
+            return owner.getMethod(name, params);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -89,6 +105,7 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
         });
         ChatItems.init(getDataFolder().toPath().resolve(ServerSettings.FILE_NAME), "Bukkit");
         scheduling = Scheduling.create(this);
+        paperChat = ChatLineSender.tryCreatePaper();
         getServer().getPluginManager().registerEvents(this, this);
         scheduling.everyTick(this::tick);
     }
@@ -223,11 +240,19 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
             Map<ItemStack, String> shulkerIds = new IdentityHashMap<>();
             InventorySnapshot<ItemStack> finalInv = invSnapshot;
             InventorySnapshot<ItemStack> finalEnder = enderSnapshot;
+            ChatLineSender adventureSender = paperChat;
             for (Player recipient : recipients) {
                 if (recipient == null || !recipient.isOnline()) {
                     continue;
                 }
                 String lang = localeOf(recipient);
+                if (adventureSender != null) {
+                    Runnable deliver = adventureSender.prepareDelivery(
+                            recipient, sender, senderDisplayName, chatFormat, parsed, heldSnapshot, offhandItem,
+                            hotbarItems, armorItems, finalInv, finalEnder, cache, shulkerIds, lang, now, ttlSeconds);
+                    scheduling.runForPlayer(recipient, deliver);
+                    continue;
+                }
                 BaseComponent[] line = buildChatLine(
                         sender, senderDisplayName, chatFormat, parsed, heldSnapshot, offhandItem,
                         hotbarItems, armorItems, finalInv, finalEnder, shulkerIds, lang, now, ttlSeconds);
@@ -365,6 +390,21 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
         if (hover != null) {
             tag.setHoverEvent(hover);
         }
+        String viewId = resolveOrStoreItemView(sender, stack, cache, shulkerIds, now, ttlSeconds);
+        if (viewId != null) {
+            tag.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ChatItems.VIEW_COMMAND_PREFIX + viewId));
+        }
+        return tag;
+    }
+
+    static String resolveOrStoreItemView(
+            Player sender,
+            ItemStack stack,
+            SnapshotCache<ItemStack> cache,
+            Map<ItemStack, String> shulkerIds,
+            long now,
+            int ttlSeconds
+    ) {
         String viewId = shulkerIds.get(stack);
         if (viewId == null && !shulkerIds.containsKey(stack)) {
             List<ItemStack> shulkerContents = extractShulkerItems(stack);
@@ -379,65 +419,107 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
             }
             shulkerIds.put(stack, viewId);
         }
-        if (viewId != null) {
-            tag.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, ChatItems.VIEW_COMMAND_PREFIX + viewId));
-        }
-        return tag;
+        return viewId;
     }
 
     private static BaseComponent[] buildItemNameComponents(ItemStack stack) {
         ItemMeta meta = stack.getItemMeta();
-        if (meta != null && meta.hasDisplayName()) {
-            return TextComponent.fromLegacyText(meta.getDisplayName());
+        if (meta != null) {
+            if (meta.hasDisplayName()) {
+                String raw = meta.getDisplayName();
+                if (!Jv.isBlank(ChatColor.stripColor(raw))) {
+                    BaseComponent[] parts = TextComponent.fromLegacyText(raw);
+                    if (parts.length > 0 && parts[0].isItalicRaw() == null) {
+                        parts[0].setItalic(Boolean.TRUE);
+                    }
+                    return parts;
+                }
+            }
+            if (META_HAS_ITEM_NAME != null && META_GET_ITEM_NAME != null) {
+                try {
+                    if (Boolean.TRUE.equals(META_HAS_ITEM_NAME.invoke(meta))) {
+                        Object raw = META_GET_ITEM_NAME.invoke(meta);
+                        if (raw instanceof String && !Jv.isBlank(ChatColor.stripColor((String) raw))) {
+                            return TextComponent.fromLegacyText((String) raw);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // pre-1.20.5 Spigot API
+                }
+            }
         }
-        return new BaseComponent[]{new TranslatableComponent(itemTranslationKey(stack))};
+        TranslatableComponent tc = new TranslatableComponent(itemTranslationKey(stack));
+        if (BUNGEE_SET_FALLBACK != null) {
+            try {
+                BUNGEE_SET_FALLBACK.invoke(tc, itemDisplayName(stack));
+            } catch (Throwable ignored) {
+                // pre-1.19.4 BungeeChat API
+            }
+        }
+        return new BaseComponent[]{tc};
     }
 
-    private static String itemTranslationKey(ItemStack stack) {
-        try {
-            Method m = stack.getClass().getMethod("translationKey");
-            Object v = m.invoke(stack);
-            if (v instanceof String && !((String) v).isEmpty()) {
-                return (String) v;
+    static String itemTranslationKey(ItemStack stack) {
+        if (ITEM_TRANSLATION_KEY != null) {
+            try {
+                Object v = ITEM_TRANSLATION_KEY.invoke(stack);
+                if (v instanceof String && !Jv.isBlank((String) v)) {
+                    return (String) v;
+                }
+            } catch (Throwable ignored) {
+                // try Material#getTranslationKey below
             }
-        } catch (Throwable ignored) {
-            // try Material#getTranslationKey below
         }
         Material type = stack.getType();
-        try {
-            Method m = Material.class.getMethod("getTranslationKey");
-            Object v = m.invoke(type);
-            if (v instanceof String && !((String) v).isEmpty()) {
-                return (String) v;
+        if (MATERIAL_TRANSLATION_KEY != null) {
+            try {
+                Object v = MATERIAL_TRANSLATION_KEY.invoke(type);
+                if (v instanceof String && !Jv.isBlank((String) v)) {
+                    return (String) v;
+                }
+            } catch (Throwable ignored) {
+                // construct standard minecraft translation key
             }
-        } catch (Throwable ignored) {
-            // construct standard minecraft translation key
         }
         return (type.isBlock() ? "block.minecraft." : "item.minecraft.") + type.getKey().getKey();
     }
 
-    private static net.md_5.bungee.api.ChatColor itemRarityColor(ItemStack stack) {
+    static String resolveRarityColorName(ItemStack stack) {
         ItemMeta meta = stack.getItemMeta();
         boolean enchanted = meta != null && meta.hasEnchants();
         String rarityName = resolveRarityName(stack, meta);
         if ("EPIC".equals(rarityName)) {
-            return net.md_5.bungee.api.ChatColor.LIGHT_PURPLE;
+            return "LIGHT_PURPLE";
         }
         if ("RARE".equals(rarityName)) {
-            return enchanted ? net.md_5.bungee.api.ChatColor.LIGHT_PURPLE : net.md_5.bungee.api.ChatColor.AQUA;
+            return enchanted ? "LIGHT_PURPLE" : "AQUA";
         }
         if ("UNCOMMON".equals(rarityName)) {
-            return enchanted ? net.md_5.bungee.api.ChatColor.AQUA : net.md_5.bungee.api.ChatColor.YELLOW;
+            return enchanted ? "AQUA" : "YELLOW";
         }
-        return enchanted ? net.md_5.bungee.api.ChatColor.AQUA : net.md_5.bungee.api.ChatColor.WHITE;
+        return enchanted ? "AQUA" : "WHITE";
+    }
+
+    private static net.md_5.bungee.api.ChatColor itemRarityColor(ItemStack stack) {
+        String colorName = resolveRarityColorName(stack);
+        if ("LIGHT_PURPLE".equals(colorName)) {
+            return net.md_5.bungee.api.ChatColor.LIGHT_PURPLE;
+        }
+        if ("AQUA".equals(colorName)) {
+            return net.md_5.bungee.api.ChatColor.AQUA;
+        }
+        if ("YELLOW".equals(colorName)) {
+            return net.md_5.bungee.api.ChatColor.YELLOW;
+        }
+        return net.md_5.bungee.api.ChatColor.WHITE;
     }
 
     private static String resolveRarityName(ItemStack stack, ItemMeta meta) {
         if (meta != null) {
             try {
-                Method hasRarity = meta.getClass().getMethod("hasRarity");
+                Method hasRarity = ItemMeta.class.getMethod("hasRarity");
                 if (Boolean.TRUE.equals(hasRarity.invoke(meta))) {
-                    Object r = meta.getClass().getMethod("getRarity").invoke(meta);
+                    Object r = ItemMeta.class.getMethod("getRarity").invoke(meta);
                     if (r != null) {
                         return r.toString().toUpperCase(Locale.ROOT);
                     }
@@ -506,20 +588,32 @@ public final class ChatItemsBukkit extends JavaPlugin implements Listener {
         }
     }
 
-    private static String itemDisplayName(ItemStack stack) {
+    static String itemDisplayName(ItemStack stack) {
         ItemMeta meta = stack.getItemMeta();
-        if (meta != null && meta.hasDisplayName()) {
-            return ChatColor.stripColor(meta.getDisplayName());
+        if (meta != null) {
+            if (meta.hasDisplayName()) {
+                String stripped = ChatColor.stripColor(meta.getDisplayName());
+                if (!Jv.isBlank(stripped)) {
+                    return stripped;
+                }
+            }
+            if (META_HAS_ITEM_NAME != null && META_GET_ITEM_NAME != null) {
+                try {
+                    if (Boolean.TRUE.equals(META_HAS_ITEM_NAME.invoke(meta))) {
+                        Object raw = META_GET_ITEM_NAME.invoke(meta);
+                        if (raw instanceof String) {
+                            String stripped = ChatColor.stripColor((String) raw);
+                            if (!Jv.isBlank(stripped)) {
+                                return stripped;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // pre-1.20.5 API
+                }
+            }
         }
-        String raw = stack.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        StringBuilder b = new StringBuilder(raw.length());
-        boolean upper = true;
-        for (int i = 0; i < raw.length(); i++) {
-            char c = raw.charAt(i);
-            b.append(upper ? Character.toUpperCase(c) : c);
-            upper = c == ' ';
-        }
-        return b.toString();
+        return ChatItems.humanizeId(stack.getType().getKey().getKey());
     }
 
     private static ItemStack captureHeldItem(Player player) {

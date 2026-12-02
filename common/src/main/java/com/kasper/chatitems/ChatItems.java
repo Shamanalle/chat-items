@@ -77,4 +77,54 @@ public final class ChatItems {
     public static String countSuffix(int count) {
         return count > 1 ? " \u00d7" + count : "";
     }
+
+    /**
+     * Converts a registry identifier, translation key, or enum constant (such as
+     * {@code "minecraft:diamond_sword"}, {@code "item.minecraft.diamond_sword"}, or
+     * {@code "DIAMOND_SWORD"}) into a clean Title-Case fallback label ({@code "Diamond Sword"}).
+     * Returns {@code "Item"} if {@code rawId} is null, blank, or refers to {@code air}.
+     */
+    public static String humanizeId(String rawId) {
+        if (Jv.isBlank(rawId)) {
+            return "Item";
+        }
+        String s = rawId.trim();
+        int colon = s.lastIndexOf(':');
+        if (colon >= 0) {
+            s = s.substring(colon + 1);
+        }
+        int slash = s.lastIndexOf('/');
+        if (slash >= 0) {
+            s = s.substring(slash + 1);
+        }
+        int dot = s.lastIndexOf('.');
+        if (dot >= 0) {
+            s = s.substring(dot + 1);
+        }
+        s = s.trim();
+        if (s.isEmpty() || s.equalsIgnoreCase("air")) {
+            return "Item";
+        }
+        StringBuilder out = new StringBuilder(s.length());
+        boolean startOfWord = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '_' || c == '-' || Character.isWhitespace(c)) {
+                if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') {
+                    out.append(' ');
+                }
+                startOfWord = true;
+            } else if (startOfWord) {
+                out.append(Character.toUpperCase(c));
+                startOfWord = false;
+            } else {
+                out.append(Character.toLowerCase(c));
+            }
+        }
+        int end = out.length();
+        while (end > 0 && out.charAt(end - 1) == ' ') {
+            end--;
+        }
+        return end == 0 ? "Item" : out.substring(0, end);
+    }
 }

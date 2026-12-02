@@ -65,7 +65,8 @@ tasks.register('checkPluginJar') {
     doLast {
         def names = new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip -> zip.entries().collect { it.name } }
         for (String required : ['plugin.yml', 'assets/chatitems/lang/en_us.json', 'assets/chatitems/lang/ru_ru.json',
-                                'com/kasper/chatitems/ServerText.class', 'com/kasper/chatitems/bukkit/FoliaScheduling.class']) {
+                                'com/kasper/chatitems/ServerText.class', 'com/kasper/chatitems/bukkit/FoliaScheduling.class',
+                                'com/kasper/chatitems/bukkit/PaperChatBridge.class']) {
             if (!names.contains(required)) {
                 throw new GradleException("The plugin jar lacks " + required)
             }
