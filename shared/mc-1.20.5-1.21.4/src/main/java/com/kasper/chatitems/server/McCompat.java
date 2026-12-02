@@ -246,8 +246,8 @@ public final class McCompat {
                 return resolved;
             }
         }
-        String descId = stack.getItem().getDescriptionId();
-        if (!Jv.isBlank(descId) && !isAirDescriptionId(descId)) {
+        String descId = derivedDescriptionId(stack);
+        if (descId != null) {
             return Component.translatableWithFallback(descId, fallback);
         }
         return Component.literal(fallback);
@@ -293,11 +293,16 @@ public final class McCompat {
         return null;
     }
 
-    private static String fallbackItemLabel(ItemStack stack) {
-        String descId = stack.getItem().getDescriptionId();
-        if (!Jv.isBlank(descId) && !isAirDescriptionId(descId)) {
-            return ChatItems.humanizeId(descId);
+    private static String derivedDescriptionId(ItemStack stack) {
+        String regName = String.valueOf(stack.getItem());
+        if (Jv.isBlank(regName) || "minecraft:air".equals(regName) || "air".equals(regName) || regName.indexOf(':') <= 0) {
+            return null;
         }
+        String prefix = stack.getItem() instanceof BlockItem ? "block." : "item.";
+        return prefix + regName.replace(':', '.');
+    }
+
+    private static String fallbackItemLabel(ItemStack stack) {
         return ChatItems.humanizeId(String.valueOf(stack.getItem()));
     }
 
