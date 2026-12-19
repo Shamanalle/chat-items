@@ -18,4 +18,8 @@ public final class AdminPermission {
                 || source.hasPermission(2)
                 || McCompat.isSingleplayerHost(source.getServer(), player);
     }
+
+    public static boolean isAdminSuggestionSource(Object source) {
+        return source instanceof CommandSourceStack && isAdmin((CommandSourceStack) source);
+    }
 }

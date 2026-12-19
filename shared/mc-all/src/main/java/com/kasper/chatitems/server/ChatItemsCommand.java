@@ -5,8 +5,10 @@ import com.kasper.chatitems.Jv;
 import com.kasper.chatitems.Reply;
 import com.kasper.chatitems.ServerText;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
@@ -15,6 +17,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.lang.reflect.Proxy;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
@@ -31,9 +34,64 @@ public final class ChatItemsCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal(AdminCommands.NAME)
                 .executes(ctx -> run(ctx, ""))
-                .then(Commands.argument("args", StringArgumentType.greedyString())
-                        .suggests(ChatItemsCommand::suggest)
+                .then(Commands.argument("args", greedyStringArgument())
+                        .suggests(suggestionProvider())
                         .executes(ctx -> run(ctx, StringArgumentType.getString(ctx, "args")))));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ArgumentType<String> greedyStringArgument() {
+        // Minecraft 26.4+ wraps Brigadier arguments in SerializableArgument via StringArgument.
+        try {
+            Class<?> stringArg = Class.forName("net.minecraft.commands.arguments.StringArgument");
+            return (ArgumentType<String>) stringArg.getMethod("greedyString").invoke(null);
+        } catch (ClassNotFoundException ignored) {
+            return StringArgumentType.greedyString();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to create greedyString command argument", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SuggestionProvider<CommandSourceStack> suggestionProvider() {
+        // Minecraft 26.4+ requires custom suggestion providers to wrap CustomSuggestion (sealed;
+        // ServerOnlyCustomSuggestion is its non-sealed functional subinterface).
+        try {
+            Class<?> customClass = Class.forName("net.minecraft.commands.suggestions.CustomSuggestion");
+            Class<?> serverOnlyClass = Class.forName("net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion");
+            Class<?> askServerClass = Class.forName("net.minecraft.commands.suggestions.AskServer");
+            Class<?> wrapperClass = Class.forName("net.minecraft.commands.suggestions.CustomSuggestion$BrigadierWrapper");
+            final Object askServer = askServerClass.getField("INSTANCE").get(null);
+            Object proxy = Proxy.newProxyInstance(
+                    serverOnlyClass.getClassLoader(),
+                    new Class<?>[]{serverOnlyClass},
+                    (instance, method, args) -> {
+                        String name = method.getName();
+                        if ("generate".equals(name)) {
+                            CommandContext<?> ctx = (CommandContext<?>) args[args.length - 2];
+                            SuggestionsBuilder builder = (SuggestionsBuilder) args[args.length - 1];
+                            return suggestAny(ctx, builder);
+                        }
+                        if ("serializable".equals(name)) {
+                            return askServer;
+                        }
+                        if ("equals".equals(name)) {
+                            return instance == args[0];
+                        }
+                        if ("hashCode".equals(name)) {
+                            return System.identityHashCode(instance);
+                        }
+                        if ("toString".equals(name)) {
+                            return "ChatItemsCustomSuggestion";
+                        }
+                        throw new UnsupportedOperationException("Unexpected CustomSuggestion method: " + name);
+                    });
+            return (SuggestionProvider<CommandSourceStack>) wrapperClass.getConstructor(customClass).newInstance(proxy);
+        } catch (ClassNotFoundException ignored) {
+            return ChatItemsCommand::suggestAny;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to create command suggestion provider", e);
+        }
     }
 
     private static int run(CommandContext<CommandSourceStack> ctx, String args) {
@@ -86,11 +144,11 @@ public final class ChatItemsCommand {
         return reply.refused() ? 0 : 1;
     }
 
-    private static CompletableFuture<Suggestions> suggest(
-            CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
+    private static CompletableFuture<Suggestions> suggestAny(
+            CommandContext<?> ctx, SuggestionsBuilder builder) {
         String typed = builder.getRemaining();
         SuggestionsBuilder word = builder.createOffset(builder.getStart() + typed.lastIndexOf(' ') + 1);
-        boolean isAdmin = AdminPermission.isAdmin(ctx.getSource());
+        boolean isAdmin = AdminPermission.isAdminSuggestionSource(ctx.getSource());
         for (String s : AdminCommands.suggestions(typed, isAdmin)) {
             word.suggest(s);
         }
