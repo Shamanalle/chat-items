@@ -7,6 +7,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 Все заметные изменения проекта записываются в этот файл. Каждая версия описана сначала на английском,
 затем на русском.
 
+## [1.3.2] - 2026-12-19
+
+### English
+
+#### Added
+- Support for Minecraft `26.4` and `26.4.1` across Fabric, Quilt, Forge, NeoForge, and Paper, Purpur, Folia, and Spigot servers (using the same universal mod and plugin JARs covering `1.16.5 – 26.4.1`).
+
+### Русский
+
+#### Добавлено
+- Поддержка Minecraft `26.4` и `26.4.1` на Fabric, Quilt, Forge, NeoForge, а также на серверах Paper, Purpur, Folia и Spigot (в тех же универсальных JAR-файлах мода и плагина для `1.16.5 – 26.4.1`).
+
 ## [1.3.1] - 2026-12-02
 
 ### English

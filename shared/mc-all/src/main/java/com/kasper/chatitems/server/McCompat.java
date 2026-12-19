@@ -34,7 +34,7 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 /**
- * Version-specific Minecraft calls for 1.21.5 – 26.3 (where {@link HoverEvent} and {@link ClickEvent}
+ * Version-specific Minecraft calls for 1.21.5 – 26.4.1 (where {@link HoverEvent} and {@link ClickEvent}
  * are sealed interfaces with record implementations and items use {@link DataComponents}).
  */
 public final class McCompat {

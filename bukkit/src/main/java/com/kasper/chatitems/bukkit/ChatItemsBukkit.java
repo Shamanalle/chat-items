@@ -56,7 +56,7 @@ import java.util.Set;
 import java.util.logging.Level;
 
 /**
- * Paper / Folia / Purpur / Spigot plugin for Minecraft 1.16.5 – 26.3.
+ * Paper / Folia / Purpur / Spigot plugin for Minecraft 1.16.5 – 26.4.1.
  * Replaces {@code [item]}, {@code [offhand]}, {@code [armor]}, {@code [slot1-9]}, {@code [inv]}, and
  * {@code [ender]} in chat and serves read-only snapshot windows on {@code /chatitems view <id>}.
  */

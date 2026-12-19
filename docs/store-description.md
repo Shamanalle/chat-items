@@ -10,7 +10,7 @@ The Modrinth project page is `docs/modrinth.md`: the whole page, in English, wit
 
 **Name:** Chat Items: Show Items, Inventory & Ender Chest in Chat
 
-**Summary:** Type [item], [armor], [inv] or [ender] in chat to show items with tooltips, shulker boxes and read-only inventory snapshots. Server-side, vanilla clients welcome. Forge, NeoForge, Fabric, Paper. 1.16.5 - 26.3.
+**Summary:** Type [item], [armor], [inv] or [ender] in chat to show items with tooltips, shulker boxes and read-only inventory snapshots. Server-side, vanilla clients welcome. Forge, NeoForge, Fabric, Paper. 1.16.5 - 26.4.1.
 
 **Categories:** Utility, Social, Server Utility
 
@@ -30,7 +30,7 @@ The Modrinth project page is `docs/modrinth.md`: the whole page, in English, wit
 
 **Название:** Chat Items: Show Items, Inventory & Ender Chest in Chat
 
-**Краткое описание** (на площадках только на английском, как выше). Перевод: Напишите [item], [armor], [inv] или [ender] в чат, чтобы показать предметы с подсказками, шалкеровые ящики и снимки инвентаря только для просмотра. Серверный мод и плагин, подходит для ванильных клиентов. Forge, NeoForge, Fabric, Paper. 1.16.5 - 26.3.
+**Краткое описание** (на площадках только на английском, как выше). Перевод: Напишите [item], [armor], [inv] или [ender] в чат, чтобы показать предметы с подсказками, шалкеровые ящики и снимки инвентаря только для просмотра. Серверный мод и плагин, подходит для ванильных клиентов. Forge, NeoForge, Fabric, Paper. 1.16.5 - 26.4.1.
 
 **Категории:** Utility, Social, Server Utility
 

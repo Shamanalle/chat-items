@@ -11,7 +11,7 @@ Type **`[item]`**, **`[armor]`**, **`[offhand]`**, **`[slot1]`–`[slot9]`**, **
 [![CurseForge Mod](https://img.shields.io/badge/CurseForge-mod-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/chat-items)
 [![CurseForge Plugin](https://img.shields.io/badge/CurseForge-plugin-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/bukkit-plugins/chat-items)
 [![Release](https://img.shields.io/github/v/release/Shamanalle/chat-items?logo=github&color=brightgreen&include_prereleases)](https://github.com/Shamanalle/chat-items/releases)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.16.5%20%E2%80%93%2026.3-blue.svg)](#versions-and-files)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.16.5%20%E2%80%93%2026.4.1-blue.svg)](#versions-and-files)
 [![Loaders](https://img.shields.io/badge/loaders-Fabric%20%C2%B7%20Quilt%20%C2%B7%20Forge%20%C2%B7%20NeoForge%20%C2%B7%20Paper-7c8cff.svg)](#versions-and-files)
 [![In-game tests](https://github.com/Shamanalle/chat-items/actions/workflows/ingame.yml/badge.svg)](https://github.com/Shamanalle/chat-items/actions/workflows/ingame.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -45,7 +45,7 @@ Type **`[item]`**, **`[armor]`**, **`[offhand]`**, **`[slot1]`–`[slot9]`**, **
 - **Immutable snapshots:** changing your items after sending `[inv]` or `[ender]` does not change the snapshot in chat. Snapshots expire automatically after a configurable time.
 - **Strict read-only view:** clicking, shift-clicking, number-key swapping, dragging, double-clicking, or dropping inside a snapshot window is blocked on the server and resynchronized immediately.
 - **Anti-spam limits & permissions:** configurable maximum number of tokens per message and a per-player cooldown keep chat clean; Paper/Spigot servers also support LuckPerms permissions (`chatitems.item`, `chatitems.inv`, `chatitems.ender`, `chatitems.bypass.cooldown`, `chatitems.admin`).
-- **Chat UI compatibility:** works out of the box with vanilla chat and with **InGame Messenger** (`1.19.2 – 26.3`), keeping item rarity colors, enchantment hover tooltips, and clickable read-only windows intact.
+- **Chat UI compatibility:** works out of the box with vanilla chat and with **InGame Messenger** (`1.19.2 – 26.4.1`), keeping item rarity colors, enchantment hover tooltips, and clickable read-only windows intact.
 - **Modpack permission:** you are free to include Chat Items in any Modrinth, CurseForge, or private modpack without asking.
 
 ![Read-only inventory snapshot with armor, off-hand, and hotbar](docs/images/store-inv.png)
@@ -64,9 +64,9 @@ Three files cover every supported Minecraft version and loader: each universal m
 
 | File | For | Minecraft | Java |
 |---|---|---|---|
-| `chat-items-fabric-<version>+mc1.16.5-26.x.jar` | Fabric, Quilt (needs [Fabric API](https://modrinth.com/mod/fabric-api)) | 1.16.5 – 1.21.11, 26.1 – 26.3 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
-| `chat-items-forge-neoforge-<version>+mc1.16.5-26.x.jar` | Forge, NeoForge | Forge 1.16.5 – 26.3; NeoForge 1.20.1 – 26.3 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
-| `chat-items-bukkit-<version>.jar` | Paper, Purpur, Folia, Spigot, Bukkit | 1.16.5 – 26.3 | 8+ |
+| `chat-items-fabric-<version>+mc1.16.5-26.x.jar` | Fabric, Quilt (needs [Fabric API](https://modrinth.com/mod/fabric-api)) | 1.16.5 – 1.21.11, 26.1 – 26.4.1 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
+| `chat-items-forge-neoforge-<version>+mc1.16.5-26.x.jar` | Forge, NeoForge | Forge 1.16.5 – 26.4.1; NeoForge 1.20.1 – 26.4.1 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
+| `chat-items-bukkit-<version>.jar` | Paper, Purpur, Folia, Spigot, Bukkit | 1.16.5 – 26.4.1 | 8+ |
 
 Put the mod into the server's `mods/` folder (or `.minecraft/mods/` for singleplayer / LAN); put the plugin into the server's `plugins/` folder. Clients do not need to install anything.
 

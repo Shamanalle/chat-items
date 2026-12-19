@@ -1,9 +1,9 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.18.2'
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
     id 'java'
 }
 
-// Fabric / Quilt, Minecraft 26.1 - 26.3 (see gradle/fabric-band.gradle)
+// Fabric / Quilt, Minecraft 26.1 - 26.4.1 (see gradle/fabric-band.gradle)
 ext.fabricTarget = 'mc26.x'
 ext.fabricKey = 'mc26'
 ext.fabricJava = 25

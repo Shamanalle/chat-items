@@ -11,7 +11,7 @@
 [![CurseForge Mod](https://img.shields.io/badge/CurseForge-мод-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/chat-items)
 [![CurseForge Plugin](https://img.shields.io/badge/CurseForge-плагин-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/bukkit-plugins/chat-items)
 [![Release](https://img.shields.io/github/v/release/Shamanalle/chat-items?logo=github&color=brightgreen&include_prereleases)](https://github.com/Shamanalle/chat-items/releases)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.16.5%20%E2%80%93%2026.3-blue.svg)](#версии-и-файлы)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.16.5%20%E2%80%93%2026.4.1-blue.svg)](#версии-и-файлы)
 [![Loaders](https://img.shields.io/badge/loaders-Fabric%20%C2%B7%20Quilt%20%C2%B7%20Forge%20%C2%B7%20NeoForge%20%C2%B7%20Paper-7c8cff.svg)](#версии-и-файлы)
 [![In-game tests](https://github.com/Shamanalle/chat-items/actions/workflows/ingame.yml/badge.svg)](https://github.com/Shamanalle/chat-items/actions/workflows/ingame.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -45,7 +45,7 @@
 - **Неизменяемые снимки:** если после отправки `[inv]` или `[ender]` переложить вещи, снимок в чате не изменится. Снимки автоматически удаляются по истечении заданного времени.
 - **Строгий режим просмотра:** клики, Shift-клики, обмен клавишами 1–9, перетаскивание, двойной клик и выбрасывание предметов в окне снимка блокируются на сервере с мгновенной синхронизацией слотов.
 - **Защита от спама и права:** настраиваемый лимит тегов в одном сообщении и кулдаун между отправками защищают чат от засорения; на серверах Paper/Spigot поддерживаются права LuckPerms (`chatitems.item`, `chatitems.inv`, `chatitems.ender`, `chatitems.bypass.cooldown`, `chatitems.admin`).
-- **Совместимость с модами чата:** работает из коробки как со стандартным чатом Minecraft, так и с **InGame Messenger** (`1.19.2 – 26.3`), сохраняя цвета редкости, всплывающие подсказки зачарований и кликабельные окна просмотра.
+- **Совместимость с модами чата:** работает из коробки как со стандартным чатом Minecraft, так и с **InGame Messenger** (`1.19.2 – 26.4.1`), сохраняя цвета редкости, всплывающие подсказки зачарований и кликабельные окна просмотра.
 - **Модпаки:** разрешено свободно добавлять Chat Items в любые модпаки на Modrinth, CurseForge или сторонних лаунчерах без отдельного запроса.
 
 ![Окно просмотра снимка инвентаря с бронёй, второй рукой и хотбаром](docs/images/store-inv.png)
@@ -64,9 +64,9 @@
 
 | Файл | Для чего | Minecraft | Java |
 |---|---|---|---|
-| `chat-items-fabric-<версия>+mc1.16.5-26.x.jar` | Fabric, Quilt (нужен [Fabric API](https://modrinth.com/mod/fabric-api)) | 1.16.5 – 1.21.11, 26.1 – 26.3 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
-| `chat-items-forge-neoforge-<версия>+mc1.16.5-26.x.jar` | Forge, NeoForge | Forge 1.16.5 – 26.3; NeoForge 1.20.1 – 26.3 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
-| `chat-items-bukkit-<версия>.jar` | Paper, Purpur, Folia, Spigot, Bukkit | 1.16.5 – 26.3 | 8+ |
+| `chat-items-fabric-<версия>+mc1.16.5-26.x.jar` | Fabric, Quilt (нужен [Fabric API](https://modrinth.com/mod/fabric-api)) | 1.16.5 – 1.21.11, 26.1 – 26.4.1 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
+| `chat-items-forge-neoforge-<версия>+mc1.16.5-26.x.jar` | Forge, NeoForge | Forge 1.16.5 – 26.4.1; NeoForge 1.20.1 – 26.4.1 | 8+ (1.18+: 17, 1.20.5+: 21, 26.x: 25) |
+| `chat-items-bukkit-<версия>.jar` | Paper, Purpur, Folia, Spigot, Bukkit | 1.16.5 – 26.4.1 | 8+ |
 
 Положите мод в папку `mods/` сервера (или `.minecraft/mods/` для одиночной игры и LAN), а плагин — в `plugins/` сервера. Игрокам ставить мод на клиент не нужно.
 

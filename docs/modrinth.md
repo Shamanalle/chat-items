@@ -15,7 +15,7 @@ Works as a lightweight, zero-dependency server-side alternative to InteractiveCh
 
 ![Read-only Shulker Box inspection with Back button](https://raw.githubusercontent.com/Shamanalle/chat-items/main/docs/images/store-shulker.png)
 
-Three files cover everything: one for Fabric and Quilt (Minecraft 1.16.5 – 1.21.11 and 26.1 – 26.3, needs Fabric API), one for Forge 1.16.5 – 26.3 and NeoForge 1.20.1 – 26.3, and a server plugin for Paper, Purpur, Folia, and Spigot 1.16.5 – 26.3.
+Three files cover everything: one for Fabric and Quilt (Minecraft 1.16.5 – 1.21.11 and 26.1 – 26.4.1, needs Fabric API), one for Forge 1.16.5 – 26.4.1 and NeoForge 1.20.1 – 26.4.1, and a server plugin for Paper, Purpur, Folia, and Spigot 1.16.5 – 26.4.1.
 
 [Source and details](https://github.com/Shamanalle/chat-items) · [Bugs and ideas](https://github.com/Shamanalle/chat-items/issues)
 
@@ -31,7 +31,7 @@ Three files cover everything: one for Fabric and Quilt (Minecraft 1.16.5 – 1.2
 - **Защита от спама, права и управление:** лимит тегов на сообщение, кулдаун между отправками, время жизни снимков и права LuckPerms (`chatitems.item`, `chatitems.inv`, `chatitems.ender`, `chatitems.bypass.cooldown`, `chatitems.admin`), настраиваемые прямо из игры через `/chatitems` или в `chatitems-server.properties` с горячей перезагрузкой.
 - **13 языков:** ответы и подписи переводятся на язык игры каждого игрока.
 
-Всего три файла: для Fabric и Quilt (Minecraft 1.16.5 – 1.21.11 и 26.1 – 26.3, нужен Fabric API), для Forge 1.16.5 – 26.3 и NeoForge 1.20.1 – 26.3, а также плагин для серверов Paper, Purpur, Folia и Spigot 1.16.5 – 26.3.
+Всего три файла: для Fabric и Quilt (Minecraft 1.16.5 – 1.21.11 и 26.1 – 26.4.1, нужен Fabric API), для Forge 1.16.5 – 26.4.1 и NeoForge 1.20.1 – 26.4.1, а также плагин для серверов Paper, Purpur, Folia и Spigot 1.16.5 – 26.4.1.
 
 [Исходники и подробности](https://github.com/Shamanalle/chat-items) · [Ошибки и идеи](https://github.com/Shamanalle/chat-items/issues)
 

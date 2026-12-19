@@ -71,6 +71,8 @@ jobs:
           - { loader: fabric, mc: '26.1', jar: 'chat-items-fabric-*.jar', java: '25' }
           - { loader: fabric, mc: '26.2', jar: 'chat-items-fabric-*.jar', java: '25' }
           - { loader: fabric, mc: '26.3', jar: 'chat-items-fabric-*.jar', java: '25' }
+          - { loader: fabric, mc: '26.4', jar: 'chat-items-fabric-*.jar', java: '25' }
+          - { loader: fabric, mc: '26.4.1', jar: 'chat-items-fabric-*.jar', java: '25' }
           # One jar for every Forge and NeoForge version, the same way; the oldest loader of a band too
           - { loader: forge, mc: '1.16.5', jar: 'chat-items-forge-neoforge-*.jar', java: '8', version: 'forge1165_version_oldest', label: 'oldest' }
           - { loader: forge, mc: '1.16.5', jar: 'chat-items-forge-neoforge-*.jar', java: '8', version: 'forge1165_version' }
@@ -95,7 +97,8 @@ jobs:
           - { loader: forge, mc: '1.21.11', jar: 'chat-items-forge-neoforge-*.jar', java: '21', version: 'forge12111_version_oldest', label: 'oldest' }
           - { loader: forge, mc: '1.21.11', jar: 'chat-items-forge-neoforge-*.jar', java: '21', version: 'forge12111_version' }
           - { loader: forge, mc: '26.1', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'forge26_version_oldest', label: 'oldest' }
-          - { loader: forge, mc: '26.3', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'forge26_version' }
+          - { loader: forge, mc: '26.4', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'forge264_version' }
+          - { loader: forge, mc: '26.4.1', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'forge26_version' }
           # NeoForge for 1.20.1 is a fork of Forge and loads the Forge build
           - { loader: neoforge, mc: '1.20.1', jar: 'chat-items-forge-neoforge-*.jar', java: '17', version: 'nf1201_forge' }
           - { loader: neoforge, mc: '1.20.2', jar: 'chat-items-forge-neoforge-*.jar', java: '17', version: 'nf1202_neoforge_oldest', label: 'oldest' }
@@ -108,13 +111,15 @@ jobs:
           - { loader: neoforge, mc: '1.21.10', jar: 'chat-items-forge-neoforge-*.jar', java: '21', version: 'nf12110_neoforge' }
           - { loader: neoforge, mc: '1.21.11', jar: 'chat-items-forge-neoforge-*.jar', java: '21', version: 'nf12111_neoforge' }
           - { loader: neoforge, mc: '26.1.2', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'nf26_neoforge_oldest', label: 'oldest' }
-          - { loader: neoforge, mc: '26.3', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'nf26_neoforge' }
+          - { loader: neoforge, mc: '26.4', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'nf264_neoforge' }
+          - { loader: neoforge, mc: '26.4.1', jar: 'chat-items-forge-neoforge-*.jar', java: '25', version: 'nf26_neoforge' }
           # The plugin: Java 8 bytecode and the 1.16.5 API, so the oldest server runs it on Java 8
           - { loader: paper, mc: '1.16.5', jar: 'chat-items-bukkit-*.jar', java: '8' }
           - { loader: paper, mc: '1.20.1', jar: 'chat-items-bukkit-*.jar', java: '17' }
           - { loader: paper, mc: '1.21.1', jar: 'chat-items-bukkit-*.jar', java: '21' }
           - { loader: paper, mc: '1.21.11', jar: 'chat-items-bukkit-*.jar', java: '21' }
           - { loader: paper, mc: '26.2', jar: 'chat-items-bukkit-*.jar', java: '25' }
+          - { loader: paper, mc: '26.4', jar: 'chat-items-bukkit-*.jar', java: '25' }
           - { loader: paper, mc: 'latest', jar: 'chat-items-bukkit-*.jar', java: '25' }
           - { loader: folia, mc: 'latest', jar: 'chat-items-bukkit-*.jar', java: '25' }
     steps:
@@ -156,7 +161,7 @@ jobs:
       matrix:
         include:
           - { module: fabric-1.21.11, dir: versions/fabric/1.21.11, mc: '1.21.11' }
-          - { module: fabric-26, dir: versions/fabric/26, mc: '26.3' }
+          - { module: fabric-26, dir: versions/fabric/26, mc: '26.4.1' }
     steps:
       - name: Checkout
         uses: actions/checkout@v4

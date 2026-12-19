@@ -29,6 +29,7 @@ useShared(fabricShared)
 
 def mc = project.property("${fabricKey}_minecraft")
 def loader = project.property("${fabricKey}_fabric_loader")
+def minLoader = project.findProperty("${fabricKey}_fabric_loader_min") ?: loader
 def api = project.property("${fabricKey}_fabric_api")
 
 dependencies {
@@ -59,7 +60,7 @@ if (bandJava == 8) {
 }
 
 processResources {
-    def props = [version: project.version, minecraft: fabricMinecraft, java: bandJava as String, fabricloader: loader]
+    def props = [version: project.version, minecraft: fabricMinecraft, java: bandJava as String, fabricloader: minLoader]
     inputs.properties props
     filesMatching("fabric.mod.json") {
         expand props
@@ -87,8 +88,8 @@ tasks.register('writeCompileClasspath') {
         if (fabricRemap) {
             def loom = project.extensions.getByName('loom')
             def namespaces = loom.class.classLoader.loadClass('net.fabricmc.loom.api.mappings.layered.MappingsNamespace')
-            def minecraft = loom.getMinecraftJars(namespaces.valueOf('INTERMEDIARY'))
-            files = minecraft*.toFile() + configurations.minecraftLibraries.files + configurations.modCompileClasspath.files
+            def minecraft = loom.getMinecraftJars(namespaces.valueOf('INTERMEDIARY')).collect { it instanceof File ? it : it.toFile() }
+            files = minecraft + configurations.minecraftLibraries.files + configurations.modCompileClasspath.files
         } else {
             files = sourceSets.main.compileClasspath.files
         }
